@@ -16,6 +16,12 @@ const payIP=()=>INSTAPAY_ON&&form.pay==='instapay';
 const SAVOURY=['kebda','khalta','sharqy','sharqyc','mda5n','burger','mushroomburger','doubleburger','crispyburger','crispyburgerhot','panne','pannehot'];
 // Names and prices follow the printed menu of January 2027. The sheet's "المنيو" tab is the live price list (see syncMenu).
 const ITEMS=[
+ // offers (shown in their own section; offer:2 = large card)
+ {id:'offertriple',cat:'offers',name:'عرض التريبل',desc:'4 كبدة إسكندراني، 2 سجق مدخن، 2 بطاطس فرنساوي، 3 كولا، 3 مخلل',price:320,img:'offer-triple',offer:2},
+ {id:'offersinco',cat:'offers',name:'عرض السينكو',desc:'6 كبدة إسكندراني، 4 سجق مدخن، 2 سجق خلطة، 2 بطاطس فرنساوي، 5 كولا، 3 مخلل',price:530,img:'offer-sinco',offer:2},
+ {id:'offerquatro',cat:'offers',name:'عرض الكواترو',desc:'3 كبدة إسكندراني، 3 سجق مدخن، 1 ساندوتش بانيه، 1 كلاسيك برجر، 3 باكيت بطاطس، 3 كولا، 3 مخلل',price:530,img:'offer-quatro',offer:1},
+ {id:'offerduo',cat:'offers',name:'عرض البرجر ديو',desc:'1 مشروم برجر، 1 كلاسيك برجر، 2 باكيت بطاطس، 2 كولا',price:320,img:'offer-duo',offer:1},
+ {id:'offerclassic',cat:'offers',name:'كلاسيك برجر كومبو',desc:'1 كلاسيك برجر، 1 باكيت بطاطس، 1 كولا',price:155,img:'offer-classic',offer:1},
  {id:'kebda',cat:'kebda',name:'كبدة إسكندراني',desc:'كبدة إسكندراني حراقة في عيش فينو',price:30,img:'kebda-v2',badge:'الأكثر طلباً'},
  {id:'khalta',cat:'sogo2',name:'سجق خلطة',desc:'فلفل ألوان وبصل مكرمل وإضافة بيت عليوه السرية',price:40,img:'khalta-v2'},
  {id:'sharqy',cat:'sogo2',name:'سجق شرقي سادة',desc:'سجق شرقي مشوي على كابوتشا وطماطم وخط طحينة',price:40,img:'bw-sharqy'},
@@ -58,7 +64,7 @@ let COMBO_PRICE=50, COMBO_FOR=[...SAVOURY,'sakalans'];
 ITEMS.filter(i=>i.drink&&/كانز/.test(i.desc)).forEach(d=>ITEMS.push({id:'combo_'+d.id,cat:'addon',name:'كومبو: بطاطس + '+d.name,desc:'بطاطس + '+d.name,price:COMBO_PRICE,img:'bw-fries',side:1,hidden:1,combo:1,drinkName:d.name}));
 ITEMS.forEach(i=>{i.src='img/'+i.img+'.jpg'});
 const BY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
-const CATS=[['all','الكل',null],['kebda','كبدة','kebda'],['sogo2','سجق','sharqy'],['mda5n','مدخن','mda5n'],['burger','برجر','burger'],['panne','بانيه','panne'],['kilo','بالكيلو','kebdaquarter'],['sweet','سكلانس','sakalans'],['sides','بطاطس وإضافات','fries'],['drinks','مشروبات','cola']];
+const CATS=[['all','الكل',null],['offers','العروض','offertriple'],['kebda','كبدة','kebda'],['sogo2','سجق','sharqy'],['mda5n','مدخن','mda5n'],['burger','برجر','burger'],['panne','بانيه','panne'],['kilo','بالكيلو','kebdaquarter'],['sweet','سكلانس','sakalans'],['sides','بطاطس وإضافات','fries'],['drinks','مشروبات','cola']];
 const $=s=>document.querySelector(s), ar=n=>String(n);
 let cart={}; try{cart=JSON.parse(localStorage.getItem('be_cart')||'{}')||{}}catch(e){cart={}}
 for(const k in cart){const q=Math.floor(Number(cart[k])); if(!Object.prototype.hasOwnProperty.call(BY,k)||!(q>0)) delete cart[k]; else cart[k]=Math.min(50,q)}
@@ -66,7 +72,7 @@ const save=()=>{try{localStorage.setItem('be_cart',JSON.stringify(cart))}catch(e
 let filter='all', step='cart';
 
 // ticker
-const tk=ITEMS.filter(i=>!i.side).map(i=>`<span>${i.name}</span>`).join('');
+const tk=ITEMS.filter(i=>!i.side&&!i.offer).map(i=>`<span>${i.name}</span>`).join('');
 $('#ticker').innerHTML=tk+tk+tk+tk;
 
 // categories
@@ -81,9 +87,14 @@ function card(i){const b=i.badge?`<span class="badge">${i.badge}</span>`:'';
    <div class="p-body"><h3>${i.name}</h3><p>${i.desc}</p>
    <div class="p-foot"><span class="price num">${ar(i.price)} <small>ج</small></span><span class="ctl" data-ctl="${i.id}">${ctrl(i)}</span></div></div></article>`}
 function renderGrid(){
-  const list=ITEMS.filter(i=>!i.hidden&&(filter==='all'||i.cat===filter));
+  const list=ITEMS.filter(i=>!i.hidden&&(filter==='all'?!i.offer:i.cat===filter));
   $('#grid').innerHTML=list.map(card).join('')||'<div class="empty-filter">مفيش أصناف هنا دلوقتي</div>';
   document.querySelectorAll('.cat').forEach(c=>c.setAttribute('aria-pressed',c.dataset.filter===filter));
+}
+function renderOffers(){
+  $('#deals').innerHTML=ITEMS.filter(i=>i.offer).map(i=>`<article class="deal${i.offer===2?' big':''}" data-open="${i.id}" tabindex="0" aria-label="${i.name}"><div class="deal-pic"><img src="${i.src}" alt="${i.name}" loading="lazy" width="800" height="727"></div>
+   <div class="deal-body"><h3>${i.name}</h3><ul>${i.desc.split('، ').map(x=>{const [n,...w]=x.split(' ');return `<li><b class="num">${n}×</b> ${w.join(' ')}</li>`}).join('')}</ul>
+   <div class="deal-foot"><span class="price num">${ar(i.price)} <small>ج</small></span><span class="ctl" data-ctl="${i.id}">${ctrl(i)}</span></div></div></article>`).join('');
 }
 function renderBoard(){
   $('#board').innerHTML=ITEMS.filter(i=>i.drink).map(i=>`<div class="tile" data-open="${i.id}" tabindex="0" aria-label="${i.name}"><img src="${i.src}" alt="${i.name}">
@@ -171,7 +182,7 @@ function logOrder(t){
   fetch(SHEETS_URL,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
     .catch(()=>{loggedId=null});
 }
-function orderText(t){const L=Object.entries(cart).map(([k,q])=>`• ${BY[k].name} × ${q} = ${BY[k].price*q} ج`);
+function orderText(t){const L=Object.entries(cart).map(([k,q])=>`• ${BY[k].name} × ${q} = ${BY[k].price*q} ج${BY[k].offer?`\n   (${BY[k].desc})`:''}`);
   return ['طلب جديد — بيت عليوه',`رقم الطلب: ${orderId}`,'',...L,'',`المجموع: ${t.sub} ج`,form.mode==='pickup'?'استلام من الفرع: بدون مصاريف توصيل':`التوصيل: ${t.fee} ج`,`الإجمالي: ${t.total} ج`,'',
    form.mode==='pickup'?`🏪 استلام من الفرع (${BRANCH})`:'🛵 توصيل',
    `الاسم: ${form.name}`,`الموبايل: ${form.phone}`,
@@ -248,7 +259,7 @@ document.addEventListener('click',e=>{
   const j=e.target.closest('[data-jump]'); if(j){e.preventDefault();$('#menu').scrollIntoView({behavior:'smooth'})}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLayers();
-  if((e.key==='Enter'||e.key===' ')&&e.target.matches('.p-card,.tile')){e.preventDefault();openQV(e.target.dataset.open)}});
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('.p-card,.tile,.deal')){e.preventDefault();openQV(e.target.dataset.open)}});
 $('#scrim').onclick=()=>closeLayers();
 $('#cartBtn').onclick=$('#cartbarBtn').onclick=()=>{if(step==='done'&&calc().count)step='cart';openLayer($('#drawer'))};
 $('#burgerBtn').onclick=()=>openLayer($('#mnav'));
@@ -295,7 +306,7 @@ async function syncMenu(){if(!SHEETS_OK)return;
       const i=Object.prototype.hasOwnProperty.call(BY,x.id)?BY[x.id]:null; if(!i||i.combo)return;
       if(ok)i.price=p; i.unavailable=x.available===false; });
     if(!oldZones)applyZones(d.zones);
-    renderGrid();renderBoard();refresh();
+    renderGrid();renderOffers();renderBoard();refresh();
   }catch(e){/* keep the built-in menu */}}
 
 // ---------------------------------------------------------------- AI assistant
@@ -303,7 +314,7 @@ const WA_URL='https://wa.me/'+PHONE_WA, IG_URL='https://www.instagram.com/beit.e
 const CHAT_LINK_RE=/https:\/\/(?:wa\.me\/201034745251|www\.instagram\.com\/beit\.elewa\/?|www\.facebook\.com\/share\/1CJu7JSAZc\/?|www\.tiktok\.com\/@beit\.elewa|(?:www\.)?beitelewa\.com\/?)/g;
 const CHIPS={ar:['إيه أنواع اللحمة عندكم؟','إيه أفضل لحمة للشوي؟','إزاي أطلب؟','عندكم توصيل؟','فين السوشيال ميديا بتاعتكم؟'],
              en:['What types of meat do you sell?','Which meat is best for grilling?','How can I order?','Do you offer delivery?','Where can I find your social media?']};
-const EN={kebda:'Alexandria-style liver',friessandwich:'Fries sandwich in French bread',friesfino:'Fries in sesame fino bread',mushroomburger:'Mushroom burger',doubleburger:'Cheesy double burger',crispyburger:'Crispy chicken burger',crispyburgerhot:'Spicy crispy chicken burger',pannehot:'Spicy chicken panne',kebdaquarter:'Liver, 1/4 kilo',kebdahalf:'Liver, 1/2 kilo',khaltaquarter:'Sausage with peppers, 1/4 kilo',khaltahalf:'Sausage with peppers, 1/2 kilo',cola:'Cola',sprite:'Sprite',colazero:'Cola Zero',spritezero:'Sprite Zero',mushroom:'Extra mushroom',jalapeno:'Jalapeño',khalta:'Sausage with peppers',sharqy:'Oriental grilled sausage',sharqyc:'Oriental grilled sausage with cheese',mda5n:'Smoked sausage',panne:'Crispy chicken panne',burger:'Classic cheeseburger',sakalans:'Sakalans (sweet: cream, halawa, jam & honey)',fries:'Fries',tahina:'Tahini',pickles:'Pickles',tomato:'Spiced tomatoes',pepsi:'Pepsi','7up':'7Up',vcola:'V Cola',vdiet:'V Cola Diet',v7lemon:'V7 Lemon Mint',juice:'Juhayna orange juice',chipsy:'Chipsy (chili & lime)',water:'Water',patty:'Extra burger patty',cheese:'Cheddar cheese'};
+const EN={offertriple:'Triple offer: 4 liver, 2 smoked sausage, 2 fries sandwiches, 3 colas, 3 pickles',offersinco:'Sinco offer: 6 liver, 4 smoked sausage, 2 sausage with peppers, 2 fries sandwiches, 5 colas, 3 pickles',offerquatro:'Quatro offer: 3 liver, 3 smoked sausage, 1 chicken panne, 1 classic burger, 3 fries, 3 colas, 3 pickles',offerduo:'Burger Duo: 1 mushroom burger, 1 classic burger, 2 fries, 2 colas',offerclassic:'Classic Burger Combo: 1 classic burger, 1 fries, 1 cola',kebda:'Alexandria-style liver',friessandwich:'Fries sandwich in French bread',friesfino:'Fries in sesame fino bread',mushroomburger:'Mushroom burger',doubleburger:'Cheesy double burger',crispyburger:'Crispy chicken burger',crispyburgerhot:'Spicy crispy chicken burger',pannehot:'Spicy chicken panne',kebdaquarter:'Liver, 1/4 kilo',kebdahalf:'Liver, 1/2 kilo',khaltaquarter:'Sausage with peppers, 1/4 kilo',khaltahalf:'Sausage with peppers, 1/2 kilo',cola:'Cola',sprite:'Sprite',colazero:'Cola Zero',spritezero:'Sprite Zero',mushroom:'Extra mushroom',jalapeno:'Jalapeño',khalta:'Sausage with peppers',sharqy:'Oriental grilled sausage',sharqyc:'Oriental grilled sausage with cheese',mda5n:'Smoked sausage',panne:'Crispy chicken panne',burger:'Classic cheeseburger',sakalans:'Sakalans (sweet: cream, halawa, jam & honey)',fries:'Fries',tahina:'Tahini',pickles:'Pickles',tomato:'Spiced tomatoes',pepsi:'Pepsi','7up':'7Up',vcola:'V Cola',vdiet:'V Cola Diet',v7lemon:'V7 Lemon Mint',juice:'Juhayna orange juice',chipsy:'Chipsy (chili & lime)',water:'Water',patty:'Extra burger patty',cheese:'Cheddar cheese'};
 const EN_KEYS={mushroomburger:/mushroom|مشروم/,doubleburger:/double|دبل/,crispyburgerhot:/(spicy|hot).*(crispy|burger)|كرسبي.*(حار|حراق)/,crispyburger:/crispy|كرسبي/,pannehot:/(spicy|hot).*pann?e|بانيه.*(حار|حراق)/,colazero:/cola zero|coke zero/,spritezero:/sprite zero/,sprite:/sprite/,kebda:/liver|kebda|kibda|كبد/,khalta:/khalta|خلطه/,sharqy:/sharqy|shar2y|oriental|شرقي/,mda5n:/smoked|mda5en|mdakhan|مدخن/,panne:/panne|pane|chicken|بانيه|فراخ/,burger:/burger|برجر/,sakalans:/sakalans|سكلانس/,fries:/fries|batates|بطاطس/,pepsi:/pepsi|بيبسي/,'7up':/7 ?up|سفن/,vcola:/v ?cola|في كولا/,juice:/juice|juhayna|عصير|جهينه/,chipsy:/chipsy|شيبسي/,water:/water|مياه|ميه/};
 let chatLog=[], chatBusy=false, chatLang='ar';
 try{const s=JSON.parse(sessionStorage.getItem('be_chat')||'[]');if(Array.isArray(s))chatLog=s.filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-30)}catch(e){}
@@ -333,15 +344,15 @@ function localAnswer(text){const t=norm(text), ar=isAr(text), has=re=>re.test(t)
   if(has(/توصيل|دليفري|ديليفري|بتوصلو|توصلو|delivery|deliver|tawsil/))return ar?`أيوه، بنوصّل لأي مكان في ${zones}. ولو هتستلم من الفرع (زهراء مدينة نصر — شارع المحكمة العسكرية، مول دهب) مفيش مصاريف توصيل. الدفع كاش عند الاستلام.`:`Yes, we deliver to ${zones} only. Pickup from the branch (Zahraa Nasr City, El Mahkama El Askareya St., Dahab Mall) has no delivery fee. Payment is cash on delivery.`;
   if(has(/فين|عنوان|فرع|فروع|مكان|لوكيشن|location|address|branch|where are/))return ar?'عندنا فرع واحد في زهراء مدينة نصر — شارع المحكمة العسكرية، مول دهب.':'We have one branch: Zahraa Nasr City, El Mahkama El Askareya St., Dahab Mall.';
   if(has(/دفع|فيزا|كاش|كارت|انستاباي|pay|card|cash|visa/))return INSTAPAY_ON?(ar?`الدفع كاش عند الاستلام، أو InstaPay: بتحوّل الإجمالي على ${INSTAPAY.address} وتبعت صورة التحويل على واتساب مع رقم الطلب.`:`You can pay cash on delivery or by InstaPay: transfer the total to ${INSTAPAY.address} and send the transfer screenshot on WhatsApp with your order number.`):(ar?'الدفع كاش عند الاستلام. مفيش دفع أونلاين على الموقع.':'Payment is cash on delivery or pickup. There is no online payment on the website.');
-  if(has(/عرض|عروض|خصم|offer|deal|discount|promo/))return ar?`مفيش عروض خصم حالياً. بس تقدر تخلي أي ساندوتش كومبو بـ ${COMBO_PRICE} ج (بطاطس + كانز) من السلة.`:`There are no discount offers at the moment, but any sandwich can be a combo for ${COMBO_PRICE} EGP (fries + a can), added from the cart.`;
+  if(has(/عرض|عروض|خصم|offer|deal|discount|promo/))return (ar?'عروضنا:\n':'Our offers:\n')+ITEMS.filter(i=>i.offer).map(i=>ar?`• ${i.name} بـ ${i.price} ج: ${i.desc}`:`• ${nm(i)} — ${pr(i.price)}`).join('\n');
   if(has(/كومبو|combo|اضافات|اضافه|زياده|extra|add.?on/))return ar?`ممكن تخلي أي ساندوتش كومبو بـ ${COMBO_PRICE} ج (بطاطس + كانز تختاره) من السلة. وفيه إضافات على الساندوتش: جبنة شيدر بـ ${BY.cheese.price} ج، مشروم بـ ${BY.mushroom.price} ج، هالبينو بـ ${BY.jalapeno.price} ج، وقطعة برجر زيادة بـ ${BY.patty.price} ج مع الكلاسيك برجر.`:`Any sandwich can be a combo for ${COMBO_PRICE} EGP (fries + a can of your choice), added from the cart. Sandwich extras: cheddar ${BY.cheese.price} EGP, mushroom ${BY.mushroom.price} EGP, jalapeño ${BY.jalapeno.price} EGP, and an extra patty ${BY.patty.price} EGP with the classic burger.`;
-  if(has(/شوي|مشوي|جريل|grill|bbq|shawy|mashwy/)){const g=ITEMS.filter(i=>!i.hidden&&/مشوي/.test(i.desc));
+  if(has(/شوي|مشوي|جريل|grill|bbq|shawy|mashwy/)){const g=ITEMS.filter(i=>!i.hidden&&!i.offer&&/مشوي/.test(i.desc));
     return (ar?'الأصناف المشوية عندنا:\n':'Our grilled items:\n')+g.map(i=>`• ${nm(i)} — ${pr(i.price)}`).join('\n')}
   if(has(/كيلو|kilo|\bkg\b|by weight/)){const k=ITEMS.filter(i=>i.cat==='kilo');
     return (ar?'عندنا بالكيلو:\n':'By the kilo we have:\n')+k.map(i=>`• ${nm(i)} — ${pr(i.price)}`).join('\n')}
   const shown=ITEMS.filter(i=>!i.hidden), item=shown.filter(i=>t.includes(norm(i.name))).sort((a,b)=>b.name.length-a.name.length)[0]||BY[Object.keys(EN_KEYS).find(k=>BY[k]&&EN_KEYS[k].test(t))];
   if(item&&!has(/انواع|منيو|menu|types/))return ar?`${item.name}: ${item.desc} — ${pr(item.price)}.`:`${nm(item)} — ${pr(item.price)}.`;
-  if(has(/لحم|لحوم|انواع|نوع|منيو|عندكم ايه|بتبيعو|meat|menu|types|what do you|sell|la7m|anwa3/)){const s=ITEMS.filter(i=>!i.side&&!i.hidden);
+  if(has(/لحم|لحوم|انواع|نوع|منيو|عندكم ايه|بتبيعو|meat|menu|types|what do you|sell|la7m|anwa3/)){const s=ITEMS.filter(i=>!i.side&&!i.hidden&&!i.offer);
     return (ar?'المنيو عندنا:\n':'Our menu:\n')+s.map(i=>`• ${nm(i)} — ${pr(i.price)}`).join('\n')+(ar?'\nتحب تعرف أكتر عن حاجة معينة؟':'\nWant details on any of them?')}
   if(has(/اطلب|طلب|اوردر|سله|اضيف|order|cart|how (do|can) i|a6lob|atlob/))return ar?'الطلب سهل:\n١) اختار الأصناف واضغط "أضف للسلة".\n٢) افتح السلة واختار توصيل أو استلام من الفرع.\n٣) اضغط "كمّل الطلب" واكتب بياناتك.\n٤) اضغط "افتح واتساب وابعت الطلب" وابعت الرسالة، والطلب بيتأكد لما نرد عليك.':'Ordering is easy:\n1) Pick items and tap "أضف للسلة" (Add to cart).\n2) Open the cart and choose delivery or pickup.\n3) Tap "كمّل الطلب" and enter your details.\n4) Tap "افتح واتساب وابعت الطلب" and send the message; we confirm when we reply.';
   if(has(/واتساب|واتس|رقم|تليفون|موبايل|اكلم|كلم|حد من|خدمه العملاء|شكوي|whatsapp|phone|call|human|agent|support|complain|contact/))return contactText(ar);
@@ -395,4 +406,4 @@ function initGrill(){const sec=$('#grill'),cv=$('#smoke');if(!sec||!cv||!cv.getC
   let seen=false;new IntersectionObserver(es=>{seen=es[0].isIntersecting;seen&&!document.hidden?start():stop()},{rootMargin:'120px'}).observe(sec);
   document.addEventListener('visibilitychange',()=>{document.hidden?stop():seen&&start()})}
 
-capAddons();save();renderGrid();renderBoard();refresh();initTheme();initChat();initGrill();syncMenu();
+capAddons();save();renderGrid();renderOffers();renderBoard();refresh();initTheme();initChat();initGrill();syncMenu();
