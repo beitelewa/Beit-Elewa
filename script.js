@@ -12,23 +12,41 @@ const SHEETS_URL='https://script.google.com/macros/s/AKfycbz_K3D93oY1dpF7l0fPagh
 const INSTAPAY={address:'',name:'',link:''};
 const INSTAPAY_ON=!!INSTAPAY.address.trim(), IP_LINK=/^https:\/\/ipn\.eg\/[\w\/-]+$/.test(INSTAPAY.link)?INSTAPAY.link:'';
 const payIP=()=>INSTAPAY_ON&&form.pay==='instapay';
+// Sandwiches that take the combo and the cheddar / mushroom / jalapeño add-ons (one of each per sandwich).
+const SAVOURY=['kebda','khalta','sharqy','sharqyc','mda5n','burger','mushroomburger','doubleburger','crispyburger','crispyburgerhot','panne','pannehot'];
+// Names and prices follow the printed menu of January 2027. The sheet's "المنيو" tab is the live price list (see syncMenu).
 const ITEMS=[
- {id:'kebda',cat:'kebda',name:'كبدة',desc:'كبدة اسكندراني حراقة في عيش فينو',price:25,img:'kebda-v2',badge:'الأكثر طلباً'},
- {id:'khalta',cat:'sogo2',name:'سجق بالخلطة',desc:'سجق بالخلطة والفلفل الألوان',price:35,img:'khalta-v2'},
- {id:'sharqy',cat:'sogo2',name:'سجق شرقي سادة',desc:'سجق شرقي مشوي في عيش فينو',price:35,img:'bw-sharqy'},
- {id:'sharqyc',cat:'sogo2',name:'سجق شرقي بالجبنة',desc:'سجق شرقي مشوي مع جبنة سايحة',price:40,img:'sharqy-cheese-v3'},
- {id:'mda5n',cat:'mda5n',name:'سجق مدخن',desc:'سجق مدخن بالطعم المصري الجميل في عيش فينو طازة',price:25,img:'bw-mda5n'},
- {id:'panne',cat:'panne',name:'بانيه',desc:'بانيه فراخ مقرمش مع الخس والصوص',price:120,img:'bw-panne'},
- {id:'burger',cat:'burger',name:'كلاسيك برجر',desc:'كلاسيك برجر بالجبنة',price:130,img:'bw-burger',badge:'مميز'},
+ {id:'kebda',cat:'kebda',name:'كبدة إسكندراني',desc:'كبدة إسكندراني حراقة في عيش فينو',price:30,img:'kebda-v2',badge:'الأكثر طلباً'},
+ {id:'khalta',cat:'sogo2',name:'سجق خلطة',desc:'فلفل ألوان وبصل مكرمل وإضافة بيت عليوه السرية',price:40,img:'khalta-v2'},
+ {id:'sharqy',cat:'sogo2',name:'سجق شرقي سادة',desc:'سجق شرقي مشوي على كابوتشا وطماطم وخط طحينة',price:40,img:'bw-sharqy'},
+ {id:'sharqyc',cat:'sogo2',name:'سجق شرقي جبنة',desc:'سجق شرقي مشوي مع جبنة سايحة',price:45,img:'sharqy-cheese-v3'},
+ {id:'mda5n',cat:'mda5n',name:'سجق مدخن',desc:'سجق مدخن بالطعم المصري الجميل في عيش فينو طازة',price:30,img:'bw-mda5n'},
+ {id:'burger',cat:'burger',name:'كلاسيك برجر',desc:'١٥٠ جرام لحمة مشوية، شيدر، تيستي، كابوتشا، طماطم وبصل. معاه باكيت بطاطس',price:155,img:'bw-burger',badge:'مميز'},
+ {id:'mushroomburger',cat:'burger',name:'مشروم برجر',desc:'١٥٠ جرام لحمة مشوية، مشروم، شيدر، تيستي، كابوتشا، طماطم وبصل. معاه باكيت بطاطس',price:175,img:'mushroom-burger',badge:'جديد'},
+ {id:'doubleburger',cat:'burger',name:'تشيزي دبل برجر',desc:'٣٠٠ جرام لحمة (قطعتين)، دبل شيدر، تيستي، كابوتشا، طماطم وبصل. معاه باكيت بطاطس',price:280,img:'photo-soon',badge:'جديد'},
+ {id:'crispyburger',cat:'burger',name:'تشيكن كرسبي برجر',desc:'صدور فراخ كرسبي مقرمشة، شيدر، صوص رانش، كابوتشا',price:145,img:'crispy-burger',badge:'جديد'},
+ {id:'crispyburgerhot',cat:'burger',name:'تشيكن كرسبي برجر حار',desc:'صدور فراخ كرسبي مقرمشة، شيدر، صوص رانش وسموكي فاير، كابوتشا',price:145,img:'crispy-burger',badge:'حار 🌶️'},
+ {id:'panne',cat:'panne',name:'ساندوتش بانيه',desc:'صدور فراخ بانيه بلدي، شيدر، مايونيز، كابوتشا، طماطم',price:130,img:'bw-panne'},
+ {id:'pannehot',cat:'panne',name:'ساندوتش بانيه حار',desc:'صدور فراخ بانيه بلدي، شيدر، صوص سموكي فاير، هالبينو، كابوتشا، طماطم',price:130,img:'bw-panne',badge:'حار 🌶️'},
+ {id:'friessandwich',cat:'sides',name:'بطاطس فرنساوي',desc:'ساندوتش بطاطس مقرمشة بالكاتشب والمايونيز في عيش فرنساوي',price:60,img:'fries-sandwich'},
+ {id:'friesfino',cat:'sides',name:'بطاطس فينو سمسم',desc:'ساندوتش بطاطس في عيش فينو بالسمسم',price:30,img:'fries-sandwich',badge:'جديد'},
+ {id:'kebdaquarter',cat:'kilo',name:'ربع كيلو كبدة',desc:'كبدة إسكندراني بالوزن',price:155,img:'kebda-kilo',badge:'جديد'},
+ {id:'kebdahalf',cat:'kilo',name:'نص كيلو كبدة',desc:'كبدة إسكندراني بالوزن',price:300,img:'kebda-kilo',badge:'جديد'},
+ {id:'khaltaquarter',cat:'kilo',name:'ربع كيلو سجق خلطة',desc:'سجق خلطة بيت عليوه بالوزن',price:180,img:'khalta-kilo',badge:'جديد'},
+ {id:'khaltahalf',cat:'kilo',name:'نص كيلو سجق خلطة',desc:'سجق خلطة بيت عليوه بالوزن',price:355,img:'khalta-kilo',badge:'جديد'},
+ {id:'sakalans',cat:'sweet',name:'سكلانس',desc:'قشطة، حلاوة، مربى وعسل في عيش فينو',price:40,img:'bw-sakalans'},
+ {id:'cheese',cat:'addon',name:'جبنة شيدر',desc:'جبنة شيدر زيادة على الساندوتش',price:20,img:'sharqy-cheese-v2',side:1,hidden:1,addonFor:SAVOURY},
+ {id:'mushroom',cat:'addon',name:'مشروم',desc:'مشروم زيادة على الساندوتش',price:20,img:'mushroom-burger',side:1,hidden:1,addonFor:SAVOURY},
+ {id:'jalapeno',cat:'addon',name:'هالبينو',desc:'هالبينو زيادة على الساندوتش',price:20,img:'photo-soon',side:1,hidden:1,addonFor:SAVOURY},
  {id:'patty',cat:'addon',name:'قطعة برجر زيادة',desc:'قطعة لحمة برجر زيادة جوه الساندوتش',price:90,img:'bw-burger',side:1,hidden:1,addonFor:['burger']},
- {id:'cheese',cat:'addon',name:'جبنة زيادة',desc:'جبنة سايحة زيادة على الساندوتش',price:15,img:'sharqy-cheese-v2',side:1,hidden:1,addonFor:['kebda','khalta','sharqy','sharqyc','mda5n','panne','burger']},
- {id:'sakalans',cat:'sweet',name:'سكلانس',desc:'حلاوة بالقشطة والمربى في عيش فينو',price:35,img:'bw-sakalans'},
- {id:'friessandwich',cat:'sides',name:'ساندوتش بطاطس',desc:'بطاطس مقرمشة بالكاتشب والمايونيز في عيش فينو',price:55,img:'fries-sandwich'},
- {id:'fries',cat:'sides',name:'بطاطس',desc:'بطاطس مقلية مقرمشة',price:25,img:'bw-fries',side:1},
+ {id:'fries',cat:'sides',name:'باكيت بطاطس',desc:'بطاطس مقلية مقرمشة',price:25,img:'bw-fries',side:1},
  {id:'tahina',cat:'sides',name:'طحينة',desc:'طحينة طازة',price:15,img:'bw-tahina',side:1},
  {id:'pickles',cat:'sides',name:'مخلل',desc:'مخلل بلدي',price:10,img:'bw-pickles',side:1},
  {id:'tomato',cat:'sides',name:'طماطم متبلة',desc:'طماطم متبلة بالتوابل والكزبرة',price:15,img:'bw-tomato',side:1},
- // drinks & snacks — prices are placeholders until the restaurant confirms them
+ {id:'cola',cat:'drinks',name:'كولا',desc:'كانز ساقع',price:25,img:'cola-can',side:1,drink:1},
+ {id:'sprite',cat:'drinks',name:'سبرايت',desc:'كانز ساقع',price:25,img:'sprite-can',side:1,drink:1},
+ {id:'colazero',cat:'drinks',name:'كولا زيرو',desc:'كانز ساقع — بدون سكر',price:25,img:'cola-zero-can',side:1,drink:1},
+ {id:'spritezero',cat:'drinks',name:'سبرايت زيرو',desc:'كانز ساقع — بدون سكر',price:25,img:'sprite-zero-can',side:1,drink:1},
  {id:'pepsi',cat:'drinks',name:'بيبسي',desc:'كانز ساقع',price:25,img:'pepsi-v2',side:1,drink:1},
  {id:'7up',cat:'drinks',name:'سفن أب',desc:'كانز ساقع',price:25,img:'7up-v2',side:1,drink:1},
  {id:'vcola',cat:'drinks',name:'في كولا',desc:'كانز ساقع',price:25,img:'vcola-v2',side:1,drink:1},
@@ -36,11 +54,11 @@ const ITEMS=[
  {id:'water',cat:'drinks',name:'مياه',desc:'مياه معدنية',price:10,img:'water-wood',side:1,drink:1},
 ];
 // Combo: fries + a can for each sandwich, picked in the cart.
-let COMBO_PRICE=45, COMBO_FOR=['kebda','khalta','sharqy','sharqyc','mda5n','panne','burger','sakalans'];
+let COMBO_PRICE=45, COMBO_FOR=[...SAVOURY,'sakalans'];
 ITEMS.filter(i=>i.drink&&/كانز/.test(i.desc)).forEach(d=>ITEMS.push({id:'combo_'+d.id,cat:'addon',name:'كومبو: بطاطس + '+d.name,desc:'بطاطس + '+d.name,price:COMBO_PRICE,img:'bw-fries',side:1,hidden:1,combo:1,drinkName:d.name}));
 ITEMS.forEach(i=>{i.src='img/'+i.img+'.jpg'});
 const BY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
-const CATS=[['all','الكل',null],['kebda','كبدة','kebda'],['sogo2','سجق','sharqy'],['mda5n','مدخن','mda5n'],['panne','بانيه','panne'],['burger','برجر','burger'],['sweet','سكلانس','sakalans'],['sides','بطاطس وإضافات','fries'],['drinks','مشروبات وسناكس','pepsi']];
+const CATS=[['all','الكل',null],['kebda','كبدة','kebda'],['sogo2','سجق','sharqy'],['mda5n','مدخن','mda5n'],['burger','برجر','burger'],['panne','بانيه','panne'],['kilo','بالكيلو','kebdaquarter'],['sweet','سكلانس','sakalans'],['sides','بطاطس وإضافات','fries'],['drinks','مشروبات','cola']];
 const $=s=>document.querySelector(s), ar=n=>String(n);
 let cart={}; try{cart=JSON.parse(localStorage.getItem('be_cart')||'{}')||{}}catch(e){cart={}}
 for(const k in cart){const q=Math.floor(Number(cart[k])); if(!Object.prototype.hasOwnProperty.call(BY,k)||!(q>0)) delete cart[k]; else cart[k]=Math.min(50,q)}
@@ -274,7 +292,8 @@ function applyZones(list){
 }
 async function syncMenu(){if(!SHEETS_OK)return;
   try{const d=await (await fetch(SHEETS_URL+'?menu=1')).json(); if(!d||d.ok!==true||!Array.isArray(d.items))return;
-    d.items.forEach(x=>{if(!x||typeof x.id!=='string')return; const p=Number(x.price), ok=Number.isInteger(p)&&p>0&&p<10000;
+    const current=d.items.some(x=>x&&x.id==='doubleburger'); // sheet already has the January 2027 menu
+    d.items.forEach(x=>{if(!x||typeof x.id!=='string')return; const p=Number(x.price), ok=current&&Number.isInteger(p)&&p>0&&p<10000;
       if(x.id==='combo'){if(ok){COMBO_PRICE=p;ITEMS.filter(i=>i.combo).forEach(i=>{i.price=p})}return}
       const i=Object.prototype.hasOwnProperty.call(BY,x.id)?BY[x.id]:null; if(!i||i.combo)return;
       if(ok)i.price=p; i.unavailable=x.available===false; });
@@ -283,18 +302,18 @@ async function syncMenu(){if(!SHEETS_OK)return;
   }catch(e){/* keep the built-in menu */}}
 
 // ---------------------------------------------------------------- AI assistant
-const WA_URL='https://wa.me/'+PHONE_WA, IG_URL='https://www.instagram.com/beit.elewa/', FB_URL='https://www.facebook.com/share/1CJu7JSAZc/';
-const CHAT_LINK_RE=/https:\/\/(?:wa\.me\/201034745251|www\.instagram\.com\/beit\.elewa\/?|www\.facebook\.com\/share\/1CJu7JSAZc\/?|(?:www\.)?beitelewa\.com\/?)/g;
+const WA_URL='https://wa.me/'+PHONE_WA, IG_URL='https://www.instagram.com/beit.elewa/', FB_URL='https://www.facebook.com/share/1CJu7JSAZc/', TT_URL='https://www.tiktok.com/@beit.elewa';
+const CHAT_LINK_RE=/https:\/\/(?:wa\.me\/201034745251|www\.instagram\.com\/beit\.elewa\/?|www\.facebook\.com\/share\/1CJu7JSAZc\/?|www\.tiktok\.com\/@beit\.elewa|(?:www\.)?beitelewa\.com\/?)/g;
 const CHIPS={ar:['إيه أنواع اللحمة عندكم؟','إيه أفضل لحمة للشوي؟','إزاي أطلب؟','عندكم توصيل؟','فين السوشيال ميديا بتاعتكم؟'],
              en:['What types of meat do you sell?','Which meat is best for grilling?','How can I order?','Do you offer delivery?','Where can I find your social media?']};
-const EN={kebda:'Alexandria-style liver',friessandwich:'Fries sandwich',khalta:'Sausage with peppers',sharqy:'Oriental grilled sausage',sharqyc:'Oriental grilled sausage with cheese',mda5n:'Smoked sausage',panne:'Crispy chicken panne',burger:'Classic cheeseburger',sakalans:'Sakalans (sweet: halawa, cream & jam)',fries:'Fries',tahina:'Tahini',pickles:'Pickles',tomato:'Spiced tomatoes',pepsi:'Pepsi','7up':'7Up',vcola:'V Cola',vdiet:'V Cola Diet',v7lemon:'V7 Lemon Mint',juice:'Juhayna orange juice',chipsy:'Chipsy (chili & lime)',water:'Water',patty:'Extra burger patty',cheese:'Extra cheese'};
-const EN_KEYS={kebda:/liver|kebda|kibda|كبد/,khalta:/khalta|خلطه/,sharqy:/sharqy|shar2y|oriental|شرقي/,mda5n:/smoked|mda5en|mdakhan|مدخن/,panne:/panne|pane|chicken|بانيه|فراخ/,burger:/burger|برجر/,sakalans:/sakalans|سكلانس/,fries:/fries|batates|بطاطس/,pepsi:/pepsi|بيبسي/,'7up':/7 ?up|سفن/,vcola:/v ?cola|في كولا/,juice:/juice|juhayna|عصير|جهينه/,chipsy:/chipsy|شيبسي/,water:/water|مياه|ميه/};
+const EN={kebda:'Alexandria-style liver',friessandwich:'Fries sandwich in French bread',friesfino:'Fries in sesame fino bread',mushroomburger:'Mushroom burger',doubleburger:'Cheesy double burger',crispyburger:'Crispy chicken burger',crispyburgerhot:'Spicy crispy chicken burger',pannehot:'Spicy chicken panne',kebdaquarter:'Liver, 1/4 kilo',kebdahalf:'Liver, 1/2 kilo',khaltaquarter:'Sausage with peppers, 1/4 kilo',khaltahalf:'Sausage with peppers, 1/2 kilo',cola:'Cola',sprite:'Sprite',colazero:'Cola Zero',spritezero:'Sprite Zero',mushroom:'Extra mushroom',jalapeno:'Jalapeño',khalta:'Sausage with peppers',sharqy:'Oriental grilled sausage',sharqyc:'Oriental grilled sausage with cheese',mda5n:'Smoked sausage',panne:'Crispy chicken panne',burger:'Classic cheeseburger',sakalans:'Sakalans (sweet: cream, halawa, jam & honey)',fries:'Fries',tahina:'Tahini',pickles:'Pickles',tomato:'Spiced tomatoes',pepsi:'Pepsi','7up':'7Up',vcola:'V Cola',vdiet:'V Cola Diet',v7lemon:'V7 Lemon Mint',juice:'Juhayna orange juice',chipsy:'Chipsy (chili & lime)',water:'Water',patty:'Extra burger patty',cheese:'Cheddar cheese'};
+const EN_KEYS={mushroomburger:/mushroom|مشروم/,doubleburger:/double|دبل/,crispyburgerhot:/(spicy|hot).*(crispy|burger)|كرسبي.*(حار|حراق)/,crispyburger:/crispy|كرسبي/,pannehot:/(spicy|hot).*pann?e|بانيه.*(حار|حراق)/,colazero:/cola zero|coke zero/,spritezero:/sprite zero/,sprite:/sprite/,kebda:/liver|kebda|kibda|كبد/,khalta:/khalta|خلطه/,sharqy:/sharqy|shar2y|oriental|شرقي/,mda5n:/smoked|mda5en|mdakhan|مدخن/,panne:/panne|pane|chicken|بانيه|فراخ/,burger:/burger|برجر/,sakalans:/sakalans|سكلانس/,fries:/fries|batates|بطاطس/,pepsi:/pepsi|بيبسي/,'7up':/7 ?up|سفن/,vcola:/v ?cola|في كولا/,juice:/juice|juhayna|عصير|جهينه/,chipsy:/chipsy|شيبسي/,water:/water|مياه|ميه/};
 let chatLog=[], chatBusy=false, chatLang='ar';
 try{const s=JSON.parse(sessionStorage.getItem('be_chat')||'[]');if(Array.isArray(s))chatLog=s.filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-30)}catch(e){}
 function chatId(){try{let id=localStorage.getItem('be_cid');if(!/^[a-z0-9]{12}$/.test(id||'')){const a='abcdefghijklmnopqrstuvwxyz0123456789';id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>a[b%36]).join('');localStorage.setItem('be_cid',id)}return id}catch(e){return 'anon00000000'}}
 const norm=t=>String(t).toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652]/g,'');
 const isAr=t=>/[\u0600-\u06FF]/.test(t)||/[a-z][2375]|[2375][a-z]|\b(3and|3ayz|3ayez|eh|ezay|ezzay|feen|fen|bkam|mesh|msh|ya3ni|7aga|el)\b/i.test(t);
-function chatHTML(s){const label=u=>/wa\.me/.test(u)?'WhatsApp':/instagram/.test(u)?'Instagram':/facebook/.test(u)?'Facebook':u;
+function chatHTML(s){const label=u=>/wa\.me/.test(u)?'WhatsApp':/instagram/.test(u)?'Instagram':/facebook/.test(u)?'Facebook':/tiktok/.test(u)?'TikTok':u;
   return esc(s).replace(CHAT_LINK_RE,u=>`<a href="${u}" target="_blank" rel="noopener nofollow">${label(u)}</a>`).replace(/0103 ?474 ?5251|01034745251/g,n=>`<a href="tel:+201034745251" dir="ltr">${n}</a>`).replace(/\n/g,'<br>')}
 function renderMsg(m){const d=document.createElement('div');d.className='msg '+(m.role==='user'?'me':'bot');d.dir='auto';d.innerHTML=chatHTML(m.content);$('#chatLog').appendChild(d);$('#chatLog').scrollTop=$('#chatLog').scrollHeight}
 function addMsg(role,content,sig){const m={role,content:String(content).slice(0,2000)};if(typeof sig==='string'&&sig)m.sig=sig;chatLog.push(m);chatLog=chatLog.slice(-30);renderMsg(m);try{sessionStorage.setItem('be_chat',JSON.stringify(chatLog))}catch(e){}}
@@ -303,28 +322,30 @@ function renderChips(){const other=chatLang==='ar'?'en':'ar';
   $('#chatChips').innerHTML=CHIPS[chatLang].map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')+`<button type="button" class="lang" data-lang="${other}">${other==='en'?'English':'عربي'}</button>`;
   $('#chatChips').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>sendChat(b.dataset.q));
   $('#chatChips').querySelector('[data-lang]').onclick=e=>{chatLang=e.target.dataset.lang;renderChips()}}
-function contactText(ar){return ar?`تقدر تكلم حد من المطعم مباشرة:\n• واتساب: ${WA_URL}\n• تليفون: 0103 474 5251\n• إنستجرام: ${IG_URL}\n• فيسبوك: ${FB_URL}`
-  :`You can reach the Beit Elewa team directly:\n• WhatsApp: ${WA_URL}\n• Phone: 0103 474 5251\n• Instagram: ${IG_URL}\n• Facebook: ${FB_URL}`}
+function contactText(ar){return ar?`تقدر تكلم حد من المطعم مباشرة:\n• واتساب: ${WA_URL}\n• تليفون: 0103 474 5251\n• إنستجرام: ${IG_URL}\n• فيسبوك: ${FB_URL}\n• تيك توك: ${TT_URL}`
+  :`You can reach the Beit Elewa team directly:\n• WhatsApp: ${WA_URL}\n• Phone: 0103 474 5251\n• Instagram: ${IG_URL}\n• Facebook: ${FB_URL}\n• TikTok: ${TT_URL}`}
 
 // Answers from the website's own data, used when the AI service is not connected or not reachable.
 function localAnswer(text){const t=norm(text), ar=isAr(text), has=re=>re.test(t);
   const nm=i=>ar?i.name:(EN[i.id]||i.name), pr=n=>ar?`${n} ج`:`${n} EGP`;
   const ZONE_EN={"زهراء مدينة نصر":"Zahraa Nasr City","الواحة":"El Waha"};const zones=Object.entries(ZONES).map(([z,f])=>ar?`${z} (${f} ج)`:`${ZONE_EN[z]||z} (${f} EGP)`).join(ar?' و':' and ');
-  if(has(/تيك ?توك|يوتيوب|tiktok|youtube/))return ar?`معنديش لينك رسمي لتيك توك أو يوتيوب. حساباتنا الرسمية:\n• إنستجرام: ${IG_URL}\n• فيسبوك: ${FB_URL}`:`I don't have an official TikTok or YouTube link. Our official accounts:\n• Instagram: ${IG_URL}\n• Facebook: ${FB_URL}`;
-  if(has(/انستا|انستجرام|انستغرام|فيس|سوشيال|سوشال|صفحه|صفحتكم|instagram|insta|facebook|\bfb\b|social/))return ar?`تقدر تتابعنا هنا:\n• إنستجرام: ${IG_URL}\n• فيسبوك: ${FB_URL}\nولو حابب تكلمنا: ${WA_URL}`:`You can follow Beit Elewa here:\n• Instagram: ${IG_URL}\n• Facebook: ${FB_URL}\nOr message us on WhatsApp: ${WA_URL}`;
+  if(has(/يوتيوب|youtube/))return ar?`معنديش لينك رسمي ليوتيوب. حساباتنا الرسمية:\n• إنستجرام: ${IG_URL}\n• فيسبوك: ${FB_URL}\n• تيك توك: ${TT_URL}`:`I don't have an official YouTube link. Our official accounts:\n• Instagram: ${IG_URL}\n• Facebook: ${FB_URL}\n• TikTok: ${TT_URL}`;
+  if(has(/تيك ?توك|tiktok|انستا|انستجرام|انستغرام|فيس|سوشيال|سوشال|صفحه|صفحتكم|instagram|insta|facebook|\bfb\b|social/))return ar?`تقدر تتابعنا هنا:\n• إنستجرام: ${IG_URL}\n• فيسبوك: ${FB_URL}\n• تيك توك: ${TT_URL}\nولو حابب تكلمنا: ${WA_URL}`:`You can follow Beit Elewa here:\n• Instagram: ${IG_URL}\n• Facebook: ${FB_URL}\n• TikTok: ${TT_URL}\nOr message us on WhatsApp: ${WA_URL}`;
   if(has(/تتبع|متابعه|فين طلبي|طلبي فين|track|my order|where is my/))return ar?`الموقع مفيهوش صفحة لمتابعة الطلب. الطلب بيتأكد على واتساب، ولمتابعته كلمنا ومعاك رقم الطلب (بيبدأ بـ BE-): ${WA_URL}`:`The website has no order-tracking page. Orders are confirmed on WhatsApp; to follow up, message us with your order number (starts with BE-): ${WA_URL}`;
   if(has(/مواعيد|بتفتحو|تفتحو|بتقفلو|تقفلو|مفتوحين|امتي|hours|open|close|timing|mawa3id/))return ar?'مفتوحين كل يوم من ١١ الصبح لحد ٢ الفجر.':'We are open every day from 11 AM to 2 AM.';
   if(has(/توصيل|دليفري|ديليفري|بتوصلو|توصلو|delivery|deliver|tawsil/))return ar?`أيوه، بنوصّل لـ ${zones} بس. ولو هتستلم من الفرع (زهراء مدينة نصر — شارع المحكمة العسكرية، مول دهب) مفيش مصاريف توصيل. الدفع كاش عند الاستلام.`:`Yes, we deliver to ${zones} only. Pickup from the branch (Zahraa Nasr City, El Mahkama El Askareya St., Dahab Mall) has no delivery fee. Payment is cash on delivery.`;
   if(has(/فين|عنوان|فرع|فروع|مكان|لوكيشن|location|address|branch|where are/))return ar?'عندنا فرع واحد في زهراء مدينة نصر — شارع المحكمة العسكرية، مول دهب.':'We have one branch: Zahraa Nasr City, El Mahkama El Askareya St., Dahab Mall.';
   if(has(/دفع|فيزا|كاش|كارت|انستاباي|pay|card|cash|visa/))return INSTAPAY_ON?(ar?`الدفع كاش عند الاستلام، أو InstaPay: بتحوّل الإجمالي على ${INSTAPAY.address} وتبعت صورة التحويل على واتساب مع رقم الطلب.`:`You can pay cash on delivery or by InstaPay: transfer the total to ${INSTAPAY.address} and send the transfer screenshot on WhatsApp with your order number.`):(ar?'الدفع كاش عند الاستلام. مفيش دفع أونلاين على الموقع.':'Payment is cash on delivery or pickup. There is no online payment on the website.');
   if(has(/عرض|عروض|خصم|offer|deal|discount|promo/))return ar?`مفيش عروض خصم حالياً. بس تقدر تخلي أي ساندوتش كومبو بـ ${COMBO_PRICE} ج (بطاطس + كانز) من السلة.`:`There are no discount offers at the moment, but any sandwich can be a combo for ${COMBO_PRICE} EGP (fries + a can), added from the cart.`;
-  if(has(/كومبو|combo|اضافات|اضافه|زياده|extra|add.?on/))return ar?`ممكن تخلي أي ساندوتش كومبو بـ ${COMBO_PRICE} ج (بطاطس + كانز تختاره) من السلة. وفيه جبنة زيادة بـ ${BY.cheese.price} ج لأي ساندوتش، وقطعة برجر زيادة بـ ${BY.patty.price} ج مع البرجر.`:`Any sandwich can be a combo for ${COMBO_PRICE} EGP (fries + a can of your choice), added from the cart. Extra cheese is ${BY.cheese.price} EGP, and an extra burger patty is ${BY.patty.price} EGP with the burger.`;
+  if(has(/كومبو|combo|اضافات|اضافه|زياده|extra|add.?on/))return ar?`ممكن تخلي أي ساندوتش كومبو بـ ${COMBO_PRICE} ج (بطاطس + كانز تختاره) من السلة. وفيه إضافات على الساندوتش: جبنة شيدر بـ ${BY.cheese.price} ج، مشروم بـ ${BY.mushroom.price} ج، هالبينو بـ ${BY.jalapeno.price} ج، وقطعة برجر زيادة بـ ${BY.patty.price} ج مع الكلاسيك برجر.`:`Any sandwich can be a combo for ${COMBO_PRICE} EGP (fries + a can of your choice), added from the cart. Sandwich extras: cheddar ${BY.cheese.price} EGP, mushroom ${BY.mushroom.price} EGP, jalapeño ${BY.jalapeno.price} EGP, and an extra patty ${BY.patty.price} EGP with the classic burger.`;
   if(has(/شوي|مشوي|جريل|grill|bbq|shawy|mashwy/)){const g=ITEMS.filter(i=>!i.hidden&&/مشوي/.test(i.desc));
-    return (ar?'الأصناف المشوية عندنا:\n':'Our grilled items:\n')+g.map(i=>`• ${nm(i)} — ${pr(i.price)}`).join('\n')+(ar?'\nإحنا بنبيع سندوتشات جاهزة، مش لحمة نيّة بالكيلو.':'\nWe sell ready-made sandwiches, not raw meat by weight.')}
-  const item=ITEMS.find(i=>!i.hidden&&!i.combo&&(t.includes(norm(i.name))||(EN_KEYS[i.id]&&EN_KEYS[i.id].test(t))));
+    return (ar?'الأصناف المشوية عندنا:\n':'Our grilled items:\n')+g.map(i=>`• ${nm(i)} — ${pr(i.price)}`).join('\n')}
+  if(has(/كيلو|kilo|\bkg\b|by weight/)){const k=ITEMS.filter(i=>i.cat==='kilo');
+    return (ar?'عندنا بالكيلو:\n':'By the kilo we have:\n')+k.map(i=>`• ${nm(i)} — ${pr(i.price)}`).join('\n')}
+  const shown=ITEMS.filter(i=>!i.hidden), item=shown.filter(i=>t.includes(norm(i.name))).sort((a,b)=>b.name.length-a.name.length)[0]||BY[Object.keys(EN_KEYS).find(k=>BY[k]&&EN_KEYS[k].test(t))];
   if(item&&!has(/انواع|منيو|menu|types/))return ar?`${item.name}: ${item.desc} — ${pr(item.price)}.`:`${nm(item)} — ${pr(item.price)}.`;
   if(has(/لحم|لحوم|انواع|نوع|منيو|عندكم ايه|بتبيعو|meat|menu|types|what do you|sell|la7m|anwa3/)){const s=ITEMS.filter(i=>!i.side&&!i.hidden);
-    return (ar?'عندنا سندوتشات في عيش فينو بأنواع مختلفة:\n':'We serve sandwiches in fino bread:\n')+s.map(i=>`• ${nm(i)} — ${pr(i.price)}`).join('\n')+(ar?'\nإحنا بنبيع سندوتشات جاهزة، مش لحمة نيّة بالكيلو. تحب تعرف أكتر عن حاجة معينة؟':'\nWe sell ready-made sandwiches, not raw meat by weight. Want details on any of them?')}
+    return (ar?'المنيو عندنا:\n':'Our menu:\n')+s.map(i=>`• ${nm(i)} — ${pr(i.price)}`).join('\n')+(ar?'\nتحب تعرف أكتر عن حاجة معينة؟':'\nWant details on any of them?')}
   if(has(/اطلب|طلب|اوردر|سله|اضيف|order|cart|how (do|can) i|a6lob|atlob/))return ar?'الطلب سهل:\n١) اختار الأصناف واضغط "أضف للسلة".\n٢) افتح السلة واختار توصيل أو استلام من الفرع.\n٣) اضغط "كمّل الطلب" واكتب بياناتك.\n٤) اضغط "افتح واتساب وابعت الطلب" وابعت الرسالة، والطلب بيتأكد لما نرد عليك.':'Ordering is easy:\n1) Pick items and tap "أضف للسلة" (Add to cart).\n2) Open the cart and choose delivery or pickup.\n3) Tap "كمّل الطلب" and enter your details.\n4) Tap "افتح واتساب وابعت الطلب" and send the message; we confirm when we reply.';
   if(has(/واتساب|واتس|رقم|تليفون|موبايل|اكلم|كلم|حد من|خدمه العملاء|شكوي|whatsapp|phone|call|human|agent|support|complain|contact/))return contactText(ar);
   return null}
