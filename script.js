@@ -52,7 +52,7 @@ const ITEMS=[
  {id:'cola',cat:'drinks',name:'كولا',desc:'كانز ساقع',price:25,img:'cola-v2',side:1,drink:1},
  {id:'sprite',cat:'drinks',name:'سبرايت',desc:'كانز ساقع',price:25,img:'sprite-can',side:1,drink:1},
  {id:'colazero',cat:'drinks',name:'كولا زيرو',desc:'كانز ساقع — بدون سكر',price:25,img:'colazero-v2',side:1,drink:1},
- {id:'spritezero',cat:'drinks',name:'سبرايت زيرو',desc:'كانز ساقع — بدون سكر',price:25,img:'sprite-zero-can',side:1,drink:1},
+ {id:'spritezero',cat:'drinks',name:'سبرايت زيرو',desc:'كانز ساقع — بدون سكر',price:25,img:'spritezero-v2',side:1,drink:1},
  {id:'pepsi',cat:'drinks',name:'بيبسي',desc:'كانز ساقع',price:25,img:'pepsi-v2',side:1,drink:1},
  {id:'7up',cat:'drinks',name:'سفن أب',desc:'كانز ساقع',price:25,img:'7up-v2',side:1,drink:1},
  {id:'vcola',cat:'drinks',name:'في كولا',desc:'كانز ساقع',price:25,img:'vcola-v2',side:1,drink:1},
