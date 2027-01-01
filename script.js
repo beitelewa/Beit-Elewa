@@ -17,11 +17,11 @@ const SAVOURY=['kebda','khalta','sharqy','sharqyc','mda5n','burger','mushroombur
 // Names and prices follow the printed menu of January 2027. The sheet's "المنيو" tab is the live price list (see syncMenu).
 const ITEMS=[
  // offers (shown in their own section; offer:2 = large card)
- {id:'offertriple',cat:'offers',name:'عرض التريبل',desc:'4 كبدة إسكندراني، 2 سجق مدخن، 2 بطاطس فرنساوي، 3 كولا، 3 مخلل',price:320,img:'offer-triple',offer:2},
- {id:'offersinco',cat:'offers',name:'عرض السينكو',desc:'6 كبدة إسكندراني، 4 سجق مدخن، 2 سجق خلطة، 2 بطاطس فرنساوي، 5 كولا، 3 مخلل',price:530,img:'offer-sinco',offer:2},
- {id:'offerquatro',cat:'offers',name:'عرض الكواترو',desc:'3 كبدة إسكندراني، 3 سجق مدخن، 1 ساندوتش بانيه، 1 كلاسيك برجر، 3 باكيت بطاطس، 3 كولا، 3 مخلل',price:530,img:'offer-quatro',offer:1},
- {id:'offerduo',cat:'offers',name:'عرض البرجر ديو',desc:'1 مشروم برجر، 1 كلاسيك برجر، 2 باكيت بطاطس، 2 كولا',price:320,img:'offer-duo',offer:1},
- {id:'offerclassic',cat:'offers',name:'كلاسيك برجر كومبو',desc:'1 كلاسيك برجر، 1 باكيت بطاطس، 1 كولا',price:155,img:'offer-classic',offer:1},
+ {id:'offertriple',cat:'offers',name:'عرض التريبل',desc:'4 كبدة إسكندراني، 2 سجق مدخن، 2 بطاطس فرنساوي، 3 كولا، 3 مخلل',price:375,img:'offer-triple',offer:2},
+ {id:'offersinco',cat:'offers',name:'عرض السينكو',desc:'6 كبدة إسكندراني، 4 سجق مدخن، 2 سجق خلطة، 2 بطاطس فرنساوي، 5 كولا، 3 مخلل',price:625,img:'offer-sinco',offer:2},
+ {id:'offerquatro',cat:'offers',name:'عرض الكواترو',desc:'3 كبدة إسكندراني، 3 سجق مدخن، 1 ساندوتش بانيه، 1 كلاسيك برجر، 3 باكيت بطاطس، 3 كولا، 3 مخلل',price:590,img:'offer-quatro',offer:1},
+ {id:'offerduo',cat:'offers',name:'عرض البرجر دو كومبو',desc:'1 مشروم برجر، 1 كلاسيك برجر، 2 باكيت بطاطس، 2 كولا',price:380,img:'offer-duo',offer:1},
+ {id:'offerclassic',cat:'offers',name:'كلاسيك برجر كومبو',desc:'1 كلاسيك برجر، 1 باكيت بطاطس، 1 كولا',price:180,img:'offer-classic-v2',offer:1},
  {id:'kebda',cat:'kebda',name:'كبدة إسكندراني',desc:'كبدة إسكندراني حراقة في عيش فينو',price:30,img:'kebda-v2',badge:'الأكثر طلباً'},
  {id:'khalta',cat:'sogo2',name:'سجق خلطة',desc:'فلفل ألوان وبصل مكرمل وإضافة بيت عليوه السرية',price:40,img:'khalta-v2'},
  {id:'sharqy',cat:'sogo2',name:'سجق شرقي سادة',desc:'سجق شرقي مشوي على كابوتشا وطماطم وخط طحينة',price:40,img:'bw-sharqy'},
