@@ -1,7 +1,7 @@
 const PHONE_WA='201034745251';
 // Delivery fee per area (EGP), used until the manager's sheet answers; the sheet's
 // "مناطق التوصيل" tab then replaces it. Pickup from the branch is always free.
-const ZONES={'زهراء مدينة نصر':20,'الواحة':20};
+const ZONES={'مدينة نصر':25};
 const BRANCH='زهراء مدينة نصر — شارع المحكمة العسكرية، مول دهب';
 // Google Sheets order log: paste the Apps Script Web App URL (ends with /exec).
 // While this is the placeholder, nothing is sent and ordering works as before.
@@ -54,7 +54,7 @@ const ITEMS=[
  {id:'water',cat:'drinks',name:'مياه',desc:'مياه معدنية',price:10,img:'water-wood',side:1,drink:1},
 ];
 // Combo: fries + a can for each sandwich, picked in the cart.
-let COMBO_PRICE=45, COMBO_FOR=[...SAVOURY,'sakalans'];
+let COMBO_PRICE=50, COMBO_FOR=[...SAVOURY,'sakalans'];
 ITEMS.filter(i=>i.drink&&/كانز/.test(i.desc)).forEach(d=>ITEMS.push({id:'combo_'+d.id,cat:'addon',name:'كومبو: بطاطس + '+d.name,desc:'بطاطس + '+d.name,price:COMBO_PRICE,img:'bw-fries',side:1,hidden:1,combo:1,drinkName:d.name}));
 ITEMS.forEach(i=>{i.src='img/'+i.img+'.jpg'});
 const BY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
@@ -165,7 +165,7 @@ function logOrder(t){
   loggedId=orderId;
   const pk=form.mode==='pickup';
   const payload={orderId,mode:form.mode,name:form.name.trim(),phone:form.phone.replace(/\D/g,''),
-    area:pk?'':form.area,address:pk?'':form.address.trim(),floor:pk?'':form.floor.trim(),notes:form.notes.trim(),
+    area:pk?'':(sheetZones.length&&!sheetZones.includes(form.area)?sheetZones[0]:form.area),address:pk?'':form.address.trim(),floor:pk?'':form.floor.trim(),notes:form.notes.trim(),
     items:Object.entries(cart).map(([id,qty])=>({id,qty})),clientTotal:t.total,pay:payIP()?'instapay':'cash'};
   // text/plain + no-cors = a "simple" request Apps Script accepts; keepalive lets it finish while WhatsApp opens.
   fetch(SHEETS_URL,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
@@ -283,14 +283,18 @@ function applyZones(list){
   Object.keys(ZONES).forEach(k=>delete ZONES[k]); Object.assign(ZONES,next);
   if(!Object.prototype.hasOwnProperty.call(ZONES,form.area))form.area=Object.keys(ZONES)[0];
 }
+let sheetZones=[]; // area names the sheet accepts right now
 async function syncMenu(){if(!SHEETS_OK)return;
   try{const d=await (await fetch(SHEETS_URL+'?menu=1')).json(); if(!d||d.ok!==true||!Array.isArray(d.items))return;
     const current=d.items.some(x=>x&&x.id==='doubleburger'); // sheet already has the January 2027 menu
+    // October 2026 delivery list (two areas at 20): out of date, so keep the built-in delivery fee and combo price.
+    const oldZones=Array.isArray(d.zones)&&['زهراء مدينة نصر','الواحة'].every(n=>d.zones.some(z=>z&&z.name===n&&Number(z.fee)===20));
+    if(Array.isArray(d.zones))sheetZones=d.zones.map(z=>z&&z.name).filter(n=>typeof n==='string');
     d.items.forEach(x=>{if(!x||typeof x.id!=='string')return; const p=Number(x.price), ok=current&&Number.isInteger(p)&&p>0&&p<10000;
-      if(x.id==='combo'){if(ok){COMBO_PRICE=p;ITEMS.filter(i=>i.combo).forEach(i=>{i.price=p})}return}
+      if(x.id==='combo'){if(ok&&!oldZones){COMBO_PRICE=p;ITEMS.filter(i=>i.combo).forEach(i=>{i.price=p})}return}
       const i=Object.prototype.hasOwnProperty.call(BY,x.id)?BY[x.id]:null; if(!i||i.combo)return;
       if(ok)i.price=p; i.unavailable=x.available===false; });
-    applyZones(d.zones);
+    if(!oldZones)applyZones(d.zones);
     renderGrid();renderBoard();refresh();
   }catch(e){/* keep the built-in menu */}}
 
@@ -321,12 +325,12 @@ function contactText(ar){return ar?`تقدر تكلم حد من المطعم م�
 // Answers from the website's own data, used when the AI service is not connected or not reachable.
 function localAnswer(text){const t=norm(text), ar=isAr(text), has=re=>re.test(t);
   const nm=i=>ar?i.name:(EN[i.id]||i.name), pr=n=>ar?`${n} ج`:`${n} EGP`;
-  const ZONE_EN={"زهراء مدينة نصر":"Zahraa Nasr City","الواحة":"El Waha"};const zones=Object.entries(ZONES).map(([z,f])=>ar?`${z} (${f} ج)`:`${ZONE_EN[z]||z} (${f} EGP)`).join(ar?' و':' and ');
+  const ZONE_EN={"زهراء مدينة نصر":"Zahraa Nasr City","الواحة":"El Waha","مدينة نصر":"anywhere in Nasr City"};const zones=Object.entries(ZONES).map(([z,f])=>ar?`${z} (${f} ج)`:`${ZONE_EN[z]||z} (${f} EGP)`).join(ar?' و':' and ');
   if(has(/يوتيوب|youtube/))return ar?`معنديش لينك رسمي ليوتيوب. حساباتنا الرسمية:\n• إنستجرام: ${IG_URL}\n• فيسبوك: ${FB_URL}\n• تيك توك: ${TT_URL}`:`I don't have an official YouTube link. Our official accounts:\n• Instagram: ${IG_URL}\n• Facebook: ${FB_URL}\n• TikTok: ${TT_URL}`;
   if(has(/تيك ?توك|tiktok|انستا|انستجرام|انستغرام|فيس|سوشيال|سوشال|صفحه|صفحتكم|instagram|insta|facebook|\bfb\b|social/))return ar?`تقدر تتابعنا هنا:\n• إنستجرام: ${IG_URL}\n• فيسبوك: ${FB_URL}\n• تيك توك: ${TT_URL}\nولو حابب تكلمنا: ${WA_URL}`:`You can follow Beit Elewa here:\n• Instagram: ${IG_URL}\n• Facebook: ${FB_URL}\n• TikTok: ${TT_URL}\nOr message us on WhatsApp: ${WA_URL}`;
   if(has(/تتبع|متابعه|فين طلبي|طلبي فين|track|my order|where is my/))return ar?`الموقع مفيهوش صفحة لمتابعة الطلب. الطلب بيتأكد على واتساب، ولمتابعته كلمنا ومعاك رقم الطلب (بيبدأ بـ BE-): ${WA_URL}`:`The website has no order-tracking page. Orders are confirmed on WhatsApp; to follow up, message us with your order number (starts with BE-): ${WA_URL}`;
   if(has(/مواعيد|بتفتحو|تفتحو|بتقفلو|تقفلو|مفتوحين|امتي|hours|open|close|timing|mawa3id/))return ar?'مفتوحين كل يوم من ١١ الصبح لحد ٢ الفجر.':'We are open every day from 11 AM to 2 AM.';
-  if(has(/توصيل|دليفري|ديليفري|بتوصلو|توصلو|delivery|deliver|tawsil/))return ar?`أيوه، بنوصّل لـ ${zones} بس. ولو هتستلم من الفرع (زهراء مدينة نصر — شارع المحكمة العسكرية، مول دهب) مفيش مصاريف توصيل. الدفع كاش عند الاستلام.`:`Yes, we deliver to ${zones} only. Pickup from the branch (Zahraa Nasr City, El Mahkama El Askareya St., Dahab Mall) has no delivery fee. Payment is cash on delivery.`;
+  if(has(/توصيل|دليفري|ديليفري|بتوصلو|توصلو|delivery|deliver|tawsil/))return ar?`أيوه، بنوصّل لأي مكان في ${zones}. ولو هتستلم من الفرع (زهراء مدينة نصر — شارع المحكمة العسكرية، مول دهب) مفيش مصاريف توصيل. الدفع كاش عند الاستلام.`:`Yes, we deliver to ${zones} only. Pickup from the branch (Zahraa Nasr City, El Mahkama El Askareya St., Dahab Mall) has no delivery fee. Payment is cash on delivery.`;
   if(has(/فين|عنوان|فرع|فروع|مكان|لوكيشن|location|address|branch|where are/))return ar?'عندنا فرع واحد في زهراء مدينة نصر — شارع المحكمة العسكرية، مول دهب.':'We have one branch: Zahraa Nasr City, El Mahkama El Askareya St., Dahab Mall.';
   if(has(/دفع|فيزا|كاش|كارت|انستاباي|pay|card|cash|visa/))return INSTAPAY_ON?(ar?`الدفع كاش عند الاستلام، أو InstaPay: بتحوّل الإجمالي على ${INSTAPAY.address} وتبعت صورة التحويل على واتساب مع رقم الطلب.`:`You can pay cash on delivery or by InstaPay: transfer the total to ${INSTAPAY.address} and send the transfer screenshot on WhatsApp with your order number.`):(ar?'الدفع كاش عند الاستلام. مفيش دفع أونلاين على الموقع.':'Payment is cash on delivery or pickup. There is no online payment on the website.');
   if(has(/عرض|عروض|خصم|offer|deal|discount|promo/))return ar?`مفيش عروض خصم حالياً. بس تقدر تخلي أي ساندوتش كومبو بـ ${COMBO_PRICE} ج (بطاطس + كانز) من السلة.`:`There are no discount offers at the moment, but any sandwich can be a combo for ${COMBO_PRICE} EGP (fries + a can), added from the cart.`;
