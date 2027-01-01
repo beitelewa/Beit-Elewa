@@ -269,13 +269,6 @@ function initTheme(){
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paintTheme)}catch(e){}
 }
 
-// ---------------------------------------------------------------- open now (Cairo time, 11 AM - 2 AM)
-function initOpenNow(){const el=$('#openNow');if(!el)return;
-  const upd=()=>{let hr;try{hr=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'numeric',hourCycle:'h23'}).format(new Date()))}catch(e){hr=(new Date().getUTCHours()+3)%24}
-    const open=hr>=11||hr<2; el.classList.toggle('closed',!open);
-    el.querySelector('span').textContent=open?'مفتوحين دلوقتي · ١١ ص – ٢ ف':'مقفولين دلوقتي · بنفتح ١١ الصبح'};
-  upd();setInterval(upd,60000)}
-
 // ---------------------------------------------------------------- prices & availability from the manager's sheet
 const SHEETS_OK=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(SHEETS_URL);
 // Replace the built-in delivery areas with the sheet's list (only if every row is valid).
@@ -398,4 +391,4 @@ function initGrill(){const sec=$('#grill'),cv=$('#smoke');if(!sec||!cv||!cv.getC
   let seen=false;new IntersectionObserver(es=>{seen=es[0].isIntersecting;seen&&!document.hidden?start():stop()},{rootMargin:'120px'}).observe(sec);
   document.addEventListener('visibilitychange',()=>{document.hidden?stop():seen&&start()})}
 
-capAddons();save();renderGrid();renderBoard();refresh();initTheme();initOpenNow();initChat();initGrill();syncMenu();
+capAddons();save();renderGrid();renderBoard();refresh();initTheme();initChat();initGrill();syncMenu();
